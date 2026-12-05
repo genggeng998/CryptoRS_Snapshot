@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>加密 × 美股 标的波动雷达 · 12/04 起</title>
+<style>
+:root{
+  --bg:#0a0e17; --panel:#111826; --panel2:#0d1420; --line:#1e293b;
+  --txt:#e6edf7; --mut:#8b9bb4; --dim:#5d6d86;
+  --v5:#ff3b47; --v4:#ff8a3d; --v3:#3b9dff; --v2:#4b5b74;
+  --grn:#22c55e; --yel:#f5c542;
+}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font-family:"WenQuanYi Micro Hei",-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px 60px}
+a{color:inherit}
+
+/* ---------- header ---------- */
+header{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0d1420,#0a0e17);
+  padding:22px 0 16px;margin-bottom:22px}
+.hd{max-width:1400px;margin:0 auto;padding:0 20px;
+  display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:21px;letter-spacing:.5px}
+h1 span{color:var(--yel)}
+.sub{color:var(--mut);font-size:12.5px;margin-top:5px}
+.stamp{font-size:12px;color:var(--mut);text-align:right;line-height:1.9}
+.stamp b{color:var(--grn);font-weight:600}
+.badge{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;
+  border:1px solid var(--yel);color:var(--yel);margin-left:6px}
+
+/* ---------- generic ---------- */
+h2{font-size:16px;margin:34px 0 12px;padding-left:11px;border-left:3px solid var(--yel);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 small{font-weight:400;font-size:11.5px;color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.mut{color:var(--mut)}.dim{color:var(--dim)}
+.note{font-size:12px;color:var(--dim);margin:8px 0 0;line-height:1.75}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:640px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);color:var(--mut);font-weight:600;font-size:11.5px;
+  position:sticky;top:0;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#16203200}
+.tw tbody tr{transition:background .15s}
+.tw tbody tr:hover{background:#16203a}
+
+/* ---------- review ---------- */
+.rv{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.rvi{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--v2);
+  border-radius:8px;padding:12px 14px}
+.rvi.r5{border-left-color:var(--v5)}.rvi.r4{border-left-color:var(--v4)}
+.rvi.r3{border-left-color:var(--v3)}
+.rvh{display:flex;gap:8px;align-items:baseline;margin-bottom:6px;flex-wrap:wrap}
+.rvd{font-size:11.5px;color:var(--dim);white-space:nowrap}
+.rvt{font-weight:600;font-size:13px}
+.rvb{font-size:12.5px;color:#c3d0e4;line-height:1.7}
+.rvb b{color:var(--yel);font-weight:600}
+.rvb .dn{color:var(--v5)}.rvb .up{color:var(--grn)}
+
+/* ---------- calendar ---------- */
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  border-left:3px solid var(--v2)}
+.day.hot{border-left-color:var(--v5)}
+.day.cross{border-left-color:var(--yel);border-style:dashed;background:rgba(240,192,64,.05)}
+.day.cross .dn2{color:var(--yel)}
+.day.past{opacity:.42}
+.dh{display:flex;gap:9px;align-items:baseline;margin-bottom:9px;flex-wrap:wrap}
+.dd{font-size:15px;font-weight:700;letter-spacing:.5px}
+.dw{font-size:11px;color:var(--dim)}
+.dn2{font-size:11px;color:var(--dim);margin-left:auto}
+.ev{padding:7px 0;border-top:1px dashed #1c2740}
+.ev:first-of-type{border-top:none}
+.ett{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font-size:12.5px;font-weight:600}
+.tm{font-size:11px;color:var(--yel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ets{font-size:11.5px;color:var(--mut);margin:3px 0 6px;line-height:1.65}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tg{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;
+  font-size:10.5px;cursor:pointer;border:1px solid currentColor;background:#0e1626;
+  transition:transform .12s,background .12s;white-space:nowrap}
+.tg:hover{transform:translateY(-1px);background:#1b2740}
+.tg i{font-style:normal;opacity:.75;font-size:9.5px}
+.tg.none{cursor:default;border-style:dashed;color:var(--dim)}
+.L5{color:var(--v5)}.L4{color:var(--v4)}.L3{color:var(--v3)}.L2{color:var(--mut)}
+.miss{font-size:11.5px;color:var(--dim);font-style:italic}
+.quiet{font-size:11.5px;color:var(--dim)}
+
+/* ---------- target cards ---------- */
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px}
+.btn{padding:5px 13px;border-radius:20px;border:1px solid var(--line);background:var(--panel);
+  color:var(--mut);font-size:12px;cursor:pointer;font-family:inherit;transition:.15s}
+.btn:hover{border-color:#3b5478;color:var(--txt)}
+.btn.on{background:var(--txt);color:#0a0e17;border-color:var(--txt);font-weight:600}
+select.sel{padding:5px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);
+  color:var(--txt);font-size:12px;font-family:inherit;cursor:pointer}
+.spacer{margin-left:auto;font-size:11.5px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:13px}
+.tg2{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 16px;
+  transition:box-shadow .5s,border-color .5s}
+.tg2.flash{box-shadow:0 0 0 2px var(--yel),0 0 26px #f5c54233;border-color:var(--yel)}
+.tg2.dimmed{opacity:.38}
+.tg2.hide{display:none}
+.t2h{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.t2n{font-size:15.5px;font-weight:700}
+.t2c{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.vv{margin-left:auto;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:20px;
+  border:1px solid currentColor}
+.px{margin:9px 0 8px;font-size:12.5px;color:#c3d0e4;line-height:1.75}
+.px b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.chg{font-variant-numeric:tabular-nums;font-weight:600}
+.iv{margin:8px 0 10px}
+.ivbar{height:6px;border-radius:4px;background:#182237;overflow:hidden;position:relative}
+.ivfill{height:100%;border-radius:4px}
+.ivpk{position:absolute;top:-2px;width:2px;height:10px;background:#fff;opacity:.85}
+.ivl{font-size:11px;color:var(--dim);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.ivl b{color:#c3d0e4;font-weight:600;font-variant-numeric:tabular-nums}
+.na{color:var(--dim)}
+.sec{font-size:10.5px;color:var(--dim);letter-spacing:.5px;margin:11px 0 5px;text-transform:uppercase}
+.er{display:flex;gap:7px;align-items:baseline;padding:4px 0;font-size:12px;flex-wrap:wrap;
+  border-top:1px dashed #172035}
+.er:first-of-type{border-top:none}
+.erd{font-size:10.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums;
+  min-width:52px}
+.ert{color:#c3d0e4;font-weight:600;font-size:11.5px}
+.ers{font-size:11px;color:var(--mut);line-height:1.6;width:100%;padding-left:59px}
+.lvp{font-size:11px;line-height:1.85;color:#c3d0e4;border-top:1px solid var(--line);
+  margin-top:10px;padding-top:8px}
+.lvp b{color:var(--yel)}
+.lvp .u{color:var(--v5)}.lvp .d{color:var(--grn)}
+
+/* ---------- radio ---------- */
+.rd{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:6px}
+.rdi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 13px;
+  border-left:3px solid var(--v2)}
+.rdi.L5{border-left-color:var(--v5)}.rdi.L4{border-left-color:var(--v4)}.rdi.L3{border-left-color:var(--v3)}
+.rdt{font-weight:600;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.rdt span{font-size:10.5px;color:var(--dim);font-weight:400}
+.rdb{font-size:11.5px;color:var(--mut);margin-top:5px;line-height:1.65}
+.rdb b{color:var(--txt)}
+.rdb em{color:var(--yel);font-style:normal;font-weight:600}
+
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;
+  font-size:11px;color:var(--dim);line-height:1.9}
+.hl{color:var(--yel)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div>
+      <h1>加密 × 美股 · <span>标的波动雷达</span></h1>
+      <div class="sub">以标的为主线组织事件：每只币 / 每张票 / 每个指数 → 何时抖、抖多大、关键价位在哪、期权要求它跳多少</div>
+    </div>
+    <div class="stamp">
+      生成时间 <b id="genTime">—</b><br>
+      行情基准：加密 12/04 07:50 北京 · 美股 12/03 收盘（=北京 12/04 05:00）<span class="badge">静态快照</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ 一周回顾 ============ -->
+  <h2>📅 一周简要回顾 <small>11/27 – 12/04｜已落地，不再作为未来风险参与排序</small></h2>
+  <div class="rv" id="rv"></div>
+  <p class="note">
+    回顾区的意义是<b class="hl">校准判断</b>，不是复盘行情：本周两条主线——一是「好财报≠涨」成了 AI 链的定价特征（迈威尔、赛富时营收与 EPS 双超预期，仍因收购担忧与指引放缓被砍 5% 和 10%+），抬高了 12/09 博通的门槛；二是 <b>12/03 量子警报</b>：BTC 单日一度 -14% 至 $50,926、MSTR -15.5% 创 52 周新低并跌破持仓成本，而 ETH 仅跌 2%、抗量子公链 STRK 逆势 +39%——<span class="hl">资金没离场，是从「数字黄金」叙事换到了「抗量子」叙事</span>。结论：叙事能被一夜重定价时，仓位结构比选币更重要。
+  </p>
+
+  <!-- ============ 未来日历 ============ -->
+  <h2>🗓 12月波动日历 <small>仅列 12/04 10:00 北京之后的未来事件 · 按北京时间正序 · 自动折行无横向滚动 · 点标签跳转下方标的卡</small></h2>
+  <div class="cal" id="cal"></div>
+  <p class="note">
+    <b>读法</b>：色条＝当日最高烈度（<span class="L5">红 V5</span> / <span class="L4">橙 V4</span> / <span class="L3">蓝 V3</span> / 灰 ≤V2）；
+    标签后数字＝<b>该事件对这只标的的单独烈度</b>，同一事件对不同标的重量不同；悬停标签看传导路径。<br>
+    <b>今天两件事</b>：16:00（北京）<b>BTC 周度期权到期</b>——$58,000 / $60,000 两道期权墙已被现价跌穿，到期后约束消失，单边更容易走远；<b>21:30 非农</b>——共识 +8.6 万～+9.2 万、失业率 4.1%，而 ISM、JOLTS、初请三项均偏强，<b class="hl">实际超预期的风险大于不及预期</b>，在 12/08–09 议息会议前，这是美联储最后能看到的就业实物。
+  </p>
+
+  <!-- ============ 标的卡 ============ -->
+  <h2>🎯 标的卡 <small id="cnt"></small></h2>
+  <div class="ctl">
+    <button class="btn on" data-f="all">全部</button>
+    <button class="btn" data-f="加密">加密</button>
+    <button class="btn" data-f="美股">美股</button>
+    <button class="btn" data-f="指数">指数</button>
+    <span style="width:10px"></span>
+    <select class="sel" id="sort">
+      <option value="lv">排序：标的烈度 V5→V1</option>
+      <option value="n">排序：未来事件数量</option>
+      <option value="iv">排序：当前 IV 高低</option>
+      <option value="amp">排序：事件隐含振幅</option>
+      <option value="name">排序：名称</option>
+    </select>
+    <span class="spacer" id="sp"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note">
+    板块按钮是<b>高亮聚焦</b>，不是筛选——永远是全量视图，点「美股」只把 13 张美股卡描边、其余淡化到 38%，一张都不隐藏。
+    上一版那排「BTC / ETH / 美股 / 重置」按钮点了没反应，因为全量渲染后再筛等于什么都没发生，已删掉。
+  </p>
+
+  <!-- ============ 对照表 ============ -->
+  <h2>📊 标的 × 未来事件 对照表 <small>每个标的只列 12/04 之后的事件</small></h2>
+  <div class="tw">
+    <table>
+      <thead><tr><th>标的</th><th>类型</th><th>烈度</th><th>未来事件数</th><th>最近一击</th><th>全部相关事件（烈度）</th></tr></thead>
+      <tbody id="mtx"></tbody>
+    </table>
+  </div>
+
+  <!-- ============ 反查 ============ -->
+  <h2>🔍 按事件反查：这事会砸到谁 <small>北京时间正序 · 影响半径＝波及标的数 · 半径≥5 只能降总仓，换票没用</small></h2>
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:34px">#</th><th>北京时间</th><th>事件</th><th>烈度</th><th>半径</th><th>性质</th><th>受影响标的（点标签跳转）</th></tr></thead>
+      <tbody id="rev"></tbody>
+    </table>
+  </div>
+
+  <!-- ============ 操作手册 ============ -->
+  <h2>🧭 三步操作手册 <small>按这个顺序用这张表</small></h2>
+  <div class="rv">
+    <div class="rvi r5">
+      <div class="rvh"><span class="rvd">STEP 1</span><span class="rvt">先看影响半径，决定动作层级</span></div>
+      <div class="rvb">
+        半径 <b>≥5</b>（本周：非农 15、CPI 19、拨款 19、量子事件 18）＝<span class="dn">全身级</span>，只能降总杠杆、缩总仓，换票无效；<br>
+        半径 <b>3–4</b>＝板块级，可以换到不相关板块；<br>
+        半径 <b>1–2</b>＝单点级，才值得做个股动作（避单票、买保护、或干脆反手）。<br>
+        <b>先分类，再看标的</b>——顺序反了就会用个股操作去对冲宏观冲击。
+      </div>
+    </div>
+    <div class="rvi r4">
+      <div class="rvh"><span class="rvd">STEP 2</span><span class="rvt">再查 IV 分位，决定用不用期权</span></div>
+      <div class="rvb">
+        IV 在<b>历史 80 分位以上</b>（红杆）＝买期权是在付最贵的钱，该考虑卖波动或用价差限成本；<br>
+        IV 在<b>55 分位以下</b>（绿杆）且历史上实际波动经常超定价＝买保护最划算的时点；<br>
+        <b>财报类标的看「隐含振幅」不看 IV</b>：那是期权直接报出的单次跳动区间，跟它自己历史实际均值比倍数才有意义。<br>
+        IV 是<b>市场价格</b>，不是预测——它只告诉你市场收了多少保费，不告诉你方向。
+      </div>
+    </div>
+    <div class="rvi r3">
+      <div class="rvh"><span class="rvd">STEP 3</span><span class="rvt">最后核关键价位，写下失效条件</span></div>
+      <div class="rvb">
+        每张卡底部两类价位：<b>事件隐含区间</b>（期权要求它跳到哪）与<b>技术/结构位</b>（跌破或站上意味着什么）。<br>
+        下单前必须写一句「<b>什么情况下我这份判断作废</b>」——例如「BTC 站回 $61,000 且 ETF 转净流入，则空头逻辑作废」。<br>
+        没写失效条件的仓位，扛单时一定会临时改理由。
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b class="hl">时间口径</b>：全页一律<b>北京时间（UTC+8）</b>。原美东事件已换算（美股盘前 21:30、盘中 22:30–05:00、盘后 05:00–09:00，收盘落在北京次日清晨）；原 UTC 时刻已 +8 小时。源站只给日期不给时刻的，写成「日期（时刻未披露）」，不猜钟点。<br>
+    <b class="hl">数据口径</b>：沙盒外网出口本轮实测仍全数 403（直连 + 内置代理均不可达），行情由搜索聚合的公开报价页取得，<b>属准实时而非逐秒实时</b>，各标的时点不完全一致，每处已单独标注。取不到可靠报价的一律写「未取到可靠报价」，不用旧数或估算填。<br>
+    <b class="hl">IV 口径</b>：期权报价本轮未取到新快照，NVDA 用 11/27 平值 IV 期限结构、BTC 用 12/02 近月 IV，均已在卡内标出原始日期；其余标的 IV 为 11/24–11/29 快照，<b>可能已明显偏离</b>，用前务必自行核价。<br>
+    <b class="hl">V 值</b>是经验估算，用途是横向比较「哪个标的更危险」，<b>不是振幅预测</b>，别当目标价用。<br>
+    本页为事件与波动结构梳理，不构成投资建议。
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   数据层
+   ============================================================ */
+
+const REVIEW=[
+ {d:"11/30",t:"MSCI 剔除 MSTR 生效",lv:4,
+  b:"约 <b>1,300 万股</b>被动卖压落地，不足一个交易日成交量；小摩「$28 亿」对应今年 1 月已否决的旧方案，别当既定卖压用。"},
+ {d:"12/01",t:"WLFI：还债救币，信心没救回来",lv:5,
+  b:"取回 <b>49.9 亿枚</b> WLFI、声明不再拿 WLFI 抵押借币，代价是亏本抛售约 <b>2,000 万美元 ETH</b>，周末还掉逾 <b>1.12 亿美元</b>债务。币价 $0.0122 → $0.0169。<span class='dn'>但这个底没守住</span>：12/03 已跌到 $0.0112，创历史新低，一周累计 -72%。"},
+ {d:"12/02",t:"ISM 55.4 + JOLTS 773.9 万",lv:5,
+  b:"ISM 连续 11 个月扩张，JOLTS 创 <b>2024 年 5 月来最高</b>；<span class='hl'>但物价支付指数降到 70.2</span>——需求强、成本降温。当日 10 年期美债 <b>5.064%</b>、美元指数 <b>104.839（21 个月新高）</b>。被淹没的一条：<b>11 月 ADP 仅 +7.6 万</b>，与 JOLTS 方向背离。"},
+ {d:"12/02",t:"迈威尔：赢了数字，输了收购",lv:4,
+  b:"营收 <b>$31.55 亿（+52%）</b>，Q4 指引 $39 亿超预期，<span class='dn'>盘后仍跌约 5%</span>。市场只定价一件事：<b>1,150 亿美元收购 Lumentum</b> 的整合与摊薄担忧。"},
+ {d:"12/03 05:20",t:"赛富时：三项全赢，一个指引输了",lv:5,
+  b:"营收 $116.3 亿、EPS $4.14（超 20%）、全年指引上调，<span class='dn'>盘后从 $192.37 跌到 $171.83（-10.68%）</span>。杀它的只有一项：<b>Q4 cRPO 增速要从 15% 降到约 9–10%</b>。"},
+ {d:"12/03 全天",t:"量子警报：BTC 四年多来最大单日跌幅",lv:5,
+  b:"导火索是 <b>11/30 Anthropic 的格密码学论文</b> + <b>12/02 美国国安局敦促立即迁往抗量子加密</b>。BTC 盘中一度 <span class='dn'>-14% 至 $50,926</span>，纽约尾盘 $52,948（-10%），为 <b>2022 年 FTX 崩盘以来最差单日</b>；加密总市值跌破 $2 万亿，24 小时全网爆仓超 <b>$10 亿</b>，BTC 市值一度跌出全球资产前十。<span class='hl'>算法并未被破解</span>——币安、以太坊基金会、密码学家均称直接威胁不存在，跌的是叙事与流动性。"},
+ {d:"12/03 21:30",t:"初请 18.1 万创年内新低",lv:4,
+  b:"低于预期 19.5 万（前值上修至 19.1 万），<b>今年 7 月中旬以来最低</b>；但续请 <b>173 万</b>高于预期 172 万——<b>裁员少、再就业也慢</b>。加息定价进一步坐实：CME 12 月加息 25bp 概率 <b>91.9%</b>、50bp 8.1%。"},
+ {d:"12/04 05:00",t:"美股 12/3：费半 +3.9%，英伟达缺席",lv:4,
+  b:"费半 <span class='up'>+3.90% 收 10,002.29</span>，AMD +7.14%、美光 +5.78%、迈威尔 +4.89%，存储与光通信全线走强；<span class='dn'>英伟达盘中一度 -3.7%，收 -0.76% 报 $150.57</span>，跑输板块近 5 个点。加密概念股重挫：MSTR -15.49%、Coinbase -9.92%、Circle -9.49%。黄仁勋参议院听证 3 小时答 200 余问，最坏情形未出现，但看跌期权未平仓量升至 1 月以来高位。"},
+ {d:"12/03",t:"ETF：连流出被打破，又被量子恐慌覆盖",lv:3,
+  b:"12/02 比特币现货 ETF <span class='up'>净流入 $1.90 亿</span>（IBIT +$2.215 亿），结束 <b>连续 10 日净流出</b>（累计 -$41.8 亿）——但这份流入发生在量子恐慌前一天，<b>12/03 当日流向本轮未取到</b>，不能据此说资金已回流。"}
+];
+
+/* ---- 未来事件：12/03 12:00 北京之后 ---- */
+/* t=标题 tm=时间文本 sort=排序键 s=摘要 m=挂载[[标的,烈度,传导]] */
+const EV=[
+ {id:"nfp",t:"11月非农就业报告",tm:"12/04 21:30",sort:"2026-12-04T21:30",lv:5,rad:15,
+  s:"共识 <b>+8.6 万～+9.2 万</b>（道琼斯 8.6 万、华尔街日报 8.6 万、汇通 9.2 万），失业率 <b>4.1%</b>，时薪环比 +0.3%／同比 +3%（低于 3.8% 的通胀，实际收入仍在缩水）。<b>ISM、JOLTS、初请三项领先指标集体偏强</b>，汇通测算实际值落在 12.5–17.5 万并非不可能 → <span class='hl'>「爆表」风险大于「塌方」风险</span>。强于预期＝25bp 坐实、50bp 讨论上台面；弱于预期＝美元与短端从 21 个月高位回调。",
+  m:[["DXY",5,"就业强 ⇒ 加息定价上修 ⇒ 美元与短端利率同步走高，这是所有其他资产的传导源头"],
+     ["BTC",5,"量子恐慌已把它打成两年低点，此时叠加强非农＝流动性利空打在结构性利空上；反之中等数据也难救"],
+     ["MSTR",5,"BTC 方向 × mNAV 折价双杠杆，昨日 -15.49% 已证明它的下跌斜率远陡于 BTC"],
+     ["ETH/SOL",3,"高 beta 追随 BTC，无独立定价能力，非农日基本是 BTC 的放大版"],
+     ["CRYP",4,"长久期估值对利率最敏感；但 12/03 费半 +3.9% 说明产业景气能对冲一部分利率压力"],
+     ["NVDA",4,"利率之外还叠加司法调查；听证已过，刑事程序仍在，非农是第二个扰动"],
+     ["MRVL",4,"财报后指引分歧未消化，存储景气与利率预期在拔河"],
+     ["CRYP",3,"12/09 财报前最后一个宏观变量，会改变市场对指引门槛的要求"],
+     ["MU",3,"存储景气最强，但单日 ±5% 的波动属性会让非农被放大"],
+     ["ORCL",3,"AI 云订单的长久期属性，对利率变动的估值弹性大"],
+     ["CRM",3,"前瞻指引刚被杀过一次，强非农会强化「指引比业绩重要」的定价"],
+     ["COST",2,"与 AI 线解耦，非农主要通过实际消费力与美元影响它"],
+     ["NKE",2,"消费口径，方向由真实需求而非利率预期决定"],
+     ["DELL",3,"硬件订单周期对利率与企业 IT 预算敏感"],
+     ["SMCI",3,"同 DELL，且流动性更差、单日振幅更大"]]},
+
+ {id:"btc-opt",t:"BTC 周度期权到期（$58k 墙已失效）",tm:"12/04 16:00",sort:"2026-12-04T16:00",lv:4,rad:6,
+  s:"到期时点在<b>非农之前 5.5 小时</b>。原本 $58,000 是最大 put 墙、$60,000 是 call 墙，<span class='hl'>但现价 $52,948 已双双跌穿</span>——两道墙都在错误的一侧，对冲价值大幅失效。真正的看点是<b>量子恐慌中新开的行权分布</b>：若 $50,000 附近被快速堆起大量 put，说明机构在为「叙事继续崩」付费。",
+  m:[["BTC",4,"到期本身改变的是做市商的 gamma 暴露，墙失效后价格约束变弱、单边更容易走远"],
+     ["ETH/SOL",3,"BTC 期权到期的高 beta 映射，无独立结构"],
+     ["MSTR",4,"到期窗口在美股盘前，流动性最薄的一段，跳空风险最高"],
+     ["CRYP",3,"全市场 gamma 重定价，山寨的振幅通常是 BTC 的 1.5–2 倍"],
+     ["DXY",2,"关联很弱，仅在 risk-off 时通过美元避险需求体现"],
+     ["USDE",2,"稳定币脱锚尾部风险的观察窗，与到期本身无直接因果"]]},
+
+ {id:"nvd-2nd",t:"听证余波：公开记录与调查走向",tm:"12/04–12/05（美东）",sort:"2026-12-04T12:00",lv:3,rad:8,
+  s:"公开听证已落地：<b>3 小时、200 余问</b>，披露了 2025 年 6 月把 Megaspeed 列入内部停售名单（对方拒绝核查人员查看未开箱设备）等细节，<span class='hl'>市场「最坏是否已过」的定价尚未完成</span>。参议员 Banks 称英伟达游说方曾要求提前预览听证问题；特朗普公开力挺黄仁勋、呼吁「没查出实质问题就该结束调查」。接下来真正定价的是<b>司法部走私调查的传讯程序</b>与 12/09 众议院情报委员会保密听证。",
+  m:[["NVDA",4,"事件主体；看跌期权未平仓量已升至 1 月以来高位，说明保护需求没随听证结束而退"],
+     ["NXD",3,"权重最大，英伟达的风险偏好外溢到整个指数"],
+     ["AVGO",3,"定制芯片是英伟达的替代受益方，但板块情绪同向时反而一起被压"],
+     ["MRVL",3,"同属 AI 算力链，听证话题（对华出口、营收披露）覆盖面含它"],
+     ["MU",2,"存储与听证议题关联最弱，主要走自己的景气逻辑"],
+     ["DXY",2,"几乎无关"],
+     ["BTC",2,"无关，仅在整体 risk-off 时被顺带抛售"],
+     ["MSTR",2,"同上，纯情绪传染"]]},
+
+ {id:"fomc",t:"FOMC 利率决议 + 点阵图 + 发布会",tm:"12/10 03:00",sort:"2026-12-10T03:00",lv:5,rad:18,
+  s:"12/08–09 开会，<b>北京 12/10 03:00 出结果、03:30 发布会</b>。CME：<span class='hl'>加息 25bp 概率 91.9%、50bp 8.1%</span>；到明年 1 月累计加息 50bp 的概率 <b>72.6%</b>、75bp 6.2%——<b>市场已把「本月加、下月再加」当基准情形</b>。当前利率 3.75%–4.00%，通胀已连续五年半超标。特朗普 12/03 称会前接到美联储主席沃什电话、重申应降息，<b>政治噪音会放大决议当天的双向波动</b>。",
+  m:[["DXY",5,"决议是第一顺位定价方，美元与短端利率同步反应"],
+     ["BTC",5,"加息落地＝流动性利空兑现；若措辞偏鹰还会二次下杀，量子恐慌后的市场更脆"],
+     ["MSTR",5,"BTC × 折价双杠杆，且融资成本对利率直接敏感"],
+     ["ETH/SOL",4,"高 beta 跟随，无独立缓冲"],
+     ["NXD",5,"长久期估值对决议最敏感的权益资产"],
+     ["NVDA",4,"叠加司法线，风险偏好回落时它跌得比指数多"],
+     ["MRVL",4,"财报刚过、指引分歧未消，宏观会被放大"],
+     ["AVGO",4,"决议在它财报前一夜，等于两颗雷同一周"],
+     ["MU",4,"存储景气强，但高 beta 会放大决议日波动"],
+     ["ORCL",3,"AI 云的长久期估值，对利率路径敏感"],
+     ["CRM",3,"指引刚被杀，宏观会强化既有定价方式"],
+     ["COST",2,"防御属性，决议日相对抗跌"],
+     ["NKE",2,"消费口径，主要通过美元与实际收入传导"],
+     ["DELL",3,"企业 IT 预算对利率敏感"],
+     ["SMCI",3,"同 DELL，流动性更差"],
+     ["CRYP",4,"全市场流动性定价，山寨振幅放大"],
+     ["SATS",4,"小市值＋融资敏感，紧缩定价下最脆的一类"],
+     ["USDE",3,"稳定币与短端利率直接挂钩，加息对供给端是利好、对风险偏好是利空"]]},
+
+ {id:"adbe",t:"Adobe 财报",tm:"12/09 盘后（=北京 12/10 05:20 前后）",sort:"2026-12-10T05:20",lv:4,rad:6,
+  s:"与博通同夜。<span class='hl'>赛富时已经把尺子抬高了</span>：cRPO／前瞻指引放缓 5 个点就换来 -10.68%，Adobe 的 ARR 与剩余履约义务会被同一把尺子量。它还是本页唯一「与 AI 资本开支无关、却因 AI 叙事被重估」的软件票——若它指引稳，说明杀 SaaS 的是 AI 替代焦虑而非需求本身。",
+  m:[["CRM",4,"同板块直接可比，指引口径会被拿来对照赛富时"],
+     ["ORCL",3,"AI 云与软件叙事的相邻标的"],
+     ["NXD",3,"软件板块权重对指数的拖累或支撑"],
+     ["NVDA",2,"弱关联：软件若被证明不是 AI 受益方，反而利空算力叙事的落地端"],
+     ["AVGO",2,"同夜财报，注意力被分走，实际是相互稀释而非叠加"],
+     ["DXY",2,"无关，仅通过整体风险偏好"]]},
+
+ {id:"avgo",t:"博通财报（AI 定制芯片的月考题）",tm:"12/09 盘后（=北京 12/10 05:20 前后）",sort:"2026-12-10T05:30",lv:5,rad:7,
+  s:"预期 <b>营收 ≈$349 亿、EPS ≈$3.83</b>，Oppenheimer 看 $351.2 亿；目标价 美银 $460／大摩 $505／Bernstein $575。<span class='hl'>这是本月门槛最高的一份财报</span>：迈威尔 +52% 增长盘后 -5%，赛富时三项全赢 -10.68%，市场现在只问指引。同夜还有 FOMC 余波与 Adobe，<b>三线叠加</b>。",
+  m:[["AVGO",5,"事件主体；隐含振幅远大于其历史实际均值，期权贵得有理由"],
+     ["NVDA",4,"定制芯片 vs GPU 的份额叙事，指引强弱直接互相定价"],
+     ["MRVL",4,"定制芯片同赛道，最直接的读数来源"],
+     ["MU",3,"AI 存储需求是博通指引的交叉验证"],
+     ["NXD",4,"权重股，单日可带动整个半导体指数"],
+     ["CRM",2,"弱关联，仅在「好财报也跌」的定价方式上传染"],
+     ["DXY",2,"无关，除非决议余波主导当日"]]},
+
+ {id:"cpi",t:"11月 CPI（决议次日 21:30 公布）",tm:"12/10 21:30",sort:"2026-12-10T21:30",lv:5,rad:19,
+  s:"<b>决议后 18.5 小时</b>。加完息才看通胀，等于给「1 月还要不要再加」定价——CME 已给 1 月累计 50bp 概率 72.6%。<span class='hl'>全页影响半径最大的一张牌</span>：ISM 物价支付 70.2 说成本在降温，美元 104.8 说资产按紧缩走，CPI 是裁决这两个信号谁对的那张票。",
+  m:[["DXY",5,"通胀是决议后唯一能改路径的变量，美元第一顺位反应"],
+     ["BTC",5,"量子恐慌后的脆弱市场里，超预期通胀＝二次下杀"],
+     ["MSTR",5,"BTC × 折价双杠杆，且已在 52 周低点附近，抗跌能力最差"],
+     ["ETH/SOL",4,"高 beta 跟随"],
+     ["NXD",5,"长久期估值对通胀最敏感的权益资产"],
+     ["NVDA",4,"估值＋司法双扰动"],
+     ["MRVL",4,"财报指引分歧会被宏观放大"],
+     ["AVGO",4,"财报刚出，CPI 决定市场给不给它兑现涨幅"],
+     ["MU",4,"高 beta 存储，波动放大器"],
+     ["ORCL",3,"AI 云长久期估值"],
+     ["CRM",3,"软件估值对利率敏感"],
+     ["COST",3,"通胀直接对应实际消费力，与 AI 线解耦"],
+     ["NKE",3,"同上，消费口径"],
+     ["DELL",3,"硬件订单与利率"],
+     ["SMCI",3,"同 DELL，流动性更差"],
+     ["CRYP",4,"全市场流动性定价"],
+     ["SATS",4,"融资敏感小市值最脆"],
+     ["USDE",3,"短端利率与稳定币供给成本直接相关"]]},
+
+ {id:"approp",t:"政府拨款到期",tm:"12/11（时刻未披露）",sort:"2026-12-11T12:00",lv:3,rad:19,
+  s:"若未能续期，<b>非农与 CPI 的后续发布会被再次推迟</b>——美联储已在盲飞，再叠一次数据缺口，不确定性溢价会加到所有资产上。<span class='hl'>它的烈度不高，但覆盖面是全表并列第一</span>：这不是单一标的的风险，是「所有人都没有仪表盘」的风险。",
+  m:[["DXY",4,"数据缺口直接推高不确定性溢价，美元通常先受益"],
+     ["BTC",3,"对「看不见数据」的宏观环境历史上反应偏负面"],
+     ["MSTR",3,"BTC 放大版"],
+     ["ETH/SOL",2,"跟随，无独立逻辑"],
+     ["NXD",3,"停摆对政府合同与监管节奏有实质影响"],
+     ["NVDA",3,"出口管制与执法节奏受政府运转影响，它是这条线最敏感的票"],
+     ["MRVL",3,"同属出口管制覆盖面"],
+     ["AVGO",3,"同上"],
+     ["MU",2,"弱关联"],
+     ["ORCL",3,"政府云合同占比高，停摆直接影响确认节奏"],
+     ["CRM",2,"政府订单，量级有限"],
+     ["COST",2,"消费口径，间接"],
+     ["NKE",2,"同上"],
+     ["DELL",3,"政府 IT 采购节奏"],
+     ["SMCI",2,"弱关联"],
+     ["CRYP",3,"风险偏好"],
+     ["SATS",3,"监管审批停摆对并购类小市值影响直接"],
+     ["USDE",2,"弱关联"]]},
+
+ {id:"orcl",t:"甲骨文财报",tm:"12/14（盘后，时刻未披露）",sort:"2026-12-14T05:30",lv:4,rad:5,
+  s:"AI 云的资本开支与订单口径是全场最被追问的一项。它的 RPO 与云基础设施增速，是<b>英伟达与博通订单的外部验证</b>；12/03 加密概念股重挫当天它也在承压名单里，说明市场已把它当「AI 债」而非「AI 资产」在定价。",
+  m:[["ORCL",5,"事件主体，资本开支与 RPO 是唯二要看的数"],
+     ["NVDA",4,"甲骨文订单是 GPU 需求的领先指标"],
+     ["AVGO",4,"定制芯片与云厂商资本开支的交叉验证"],
+     ["NXD",3,"权重与情绪外溢"],
+     ["MU",3,"存储需求侧的读数来源"]]},
+
+ {id:"zro",t:"ZRO 代币解锁（12月最大山寨供给）",tm:"12/20 18:00",sort:"2026-12-20T18:00",lv:4,rad:2,
+  s:"约 <b>2,328 万枚 ≈ $2,196 万、占总供应 2.3%</b>（核心贡献者 1,063 万、战略伙伴 1,099 万、回购部分 167 万）。<span class='hl'>按现价 $0.92 算，实际美元额已从 $1,457 万上修到约 $2,100 万</span>，且币价 24 小时 -13.6%、7 日 -16.5%，供给落地时的承接力比一周前更差。",
+  m:[["ZRO",5,"事件主体，流通量直接增加，卖压最确定"],
+     ["CRYP",3,"山寨板块情绪，尤其在量子恐慌后的低流动性环境里"]]},
+
+ {id:"deribit-q",t:"Deribit 季度期权到期（$99.4 亿）",tm:"12/25 16:00",sort:"2026-12-25T16:00",lv:5,rad:7,
+  s:"全年最大一次加密期权到期，<b>且落在圣诞当天的薄流动性里</b>。现价 $52,948 意味着绝大多数旧仓位已深度实值或作废，<span class='hl'>到期本身的 gamma 约束比一个月前弱得多</span>；真正的风险是到期后做市商对冲盘撤出，深度变差、单边更容易走远。",
+  m:[["BTC",5,"最大名义到期，对冲盘撤出后的深度风险"],
+     ["ETH/SOL",4,"高 beta，且自身到期结构叠加"],
+     ["MSTR",4,"圣诞周美股半日市，BTC 波动的放大器"],
+     ["CRYP",4,"全市场 gamma 重定价"],
+     ["DXY",2,"弱关联，仅避险通道"],
+     ["USDE",2,"稳定币流动性在薄市中最先受影响"],
+     ["NXD",2,"美股休市，仅通过周一开盘缺口体现"]]},
+
+ {id:"xpl",t:"XPL 代币解锁",tm:"12月（日期待官方确认）",sort:"2026-12-25T18:00",lv:3,rad:2,
+  s:"占流通约 <b>4.8%</b>，比例上是 12 月最大的已披露山寨解锁之一，<span class='hl'>但官方日期与绝对额本轮仍未取到</span>。按规矩只记录、不排序，别拿它做时点决策。",
+  m:[["CRYP",3,"山寨板块供给压力，具体时点未知所以无法前置避让"],
+     ["CRYP",3,"事件主体（暂无独立标的卡）"]]},
+
+ {id:"mon",t:"MON 代币解锁",tm:"12月（日期待官方确认）",sort:"2026-12-26T18:00",lv:3,rad:2,
+  s:"占流通约 <b>4.2%</b>，与 XPL 同属「比例大、日期缺」的一类。<span class='hl'>在量子恐慌压低全市场承接力的当口，这类解锁的实际冲击会被放大</span>，但缺日期就无法排进日历节奏。",
+  m:[["CRYP",3,"山寨板块供给压力"],
+     ["CRYP",3,"事件主体（暂无独立标的卡）"]]},
+
+];
+
+/* ---- 标的：以标的为主线的核心层 ---- */
+/* cid=卡片唯一ID ty=类型 px=行情行 iv=IV层 lv=标的综合烈度 ev=挂载事件ID(排序由EV决定) key=关键价位 */
+const T=[
+ {cid:"C_BTC",id:"BTC",n:"比特币",c:"BTC",ty:"加密",lv:5,
+  px:"<b>$52,948</b> <span class='chg' style='color:var(--v5)'>-10.0%</span> ｜ 24h $50,926–$59,558 ｜ 12/03 纽约尾盘（北京 12/04 04:00）<br><span class='mut'><b>2022 年 FTX 崩盘以来最大单日跌幅</b>（盘中一度 -14%）；较 2025 年 10 月高点 $126,080 回撤约 <b>58%</b>；全网 24h 爆仓超 <b>$10 亿</b>；恐慌贪婪 <b>6（极度恐慌）</b>；加密总市值跌破 <b>$2 万亿</b></span>",
+  iv:{pct:46,pctTxt:"IV 分位 ≈46%（中位）",peak:"近月 IV 46.3（12/02，已回落）",note:"IV/RV 溢价在衰减，此时买保护不算贵；但下周有两个宏观事件，事件前 IV 通常还会再抬一次",amp:"—"},
+  ev:["nfp","claims","btc-opt","fomc","cpi","approp","deribit-q"],
+  key:"<b>上方</b>：$60,000（put 墙，现压在头顶）→ $61,000 → <span class='u'>$62,200 压力区</span><br><b>下方</b>：$58,672（今日低）→ <span class='d'>$57,800 初步支撑</span> → $55,100（11 月低点）<br><b>失效条件</b>：站回 $61,000 且 ETF 转净流入，则空头逻辑作废"},
+
+ {cid:"C_DXY",id:"DXY",n:"美元指数 / 美债",c:"DXY · UST10Y",ty:"指数",lv:5,
+  px:"<b>104.839</b> ｜ 21 个月高位区域 ｜ 12/03 收（北京 12/04 05:00）<br><span class='mut'>10 年期 <b>5.068%</b> ｜ 加息定价：12 月 25bp <b>91.9%</b>、50bp 8.1% ｜ 1 月累计 50bp <b>72.6%</b><br>初请 18.1 万（年内新低）＋ ISM 55.4 共同坐实紧缩；特朗普 12/03 再称「美联储应该降息」</span>",
+  iv:{pct:72,pctTxt:"利率波动分位 ≈72%（偏高）",peak:"10Y 已回到 5.07% 区域",note:"不是被交易的对象，是所有其他标的的<b>因</b>：ISM、非农、CPI、拨款四条全挂在它上面",amp:"—"},
+  ev:["nfp","claims","fomc","cpi","approp","deribit-q"],
+  key:"<b>上方</b>：105 整数关 → 前高区域；<b>下方</b>：104.0 → 103.5<br><b>联动</b>：美元每上一台阶，BTC 与纳指承受的是同一份压力，只是时差不同<br><b>看点</b>：CPI 是裁决「成本降温（ISM 物价 70.2）」与「资产按紧缩走（美元 104.8）」谁对的那张票"},
+
+ {cid:"C_MSTR",id:"MSTR",n:"Strategy（MSTR）",c:"MSTR",ty:"美股",lv:5,
+  px:"<b>$70.96</b> <span class='chg' style='color:var(--v5)'>-15.49%</span> ｜ 创 52 周新低 $69.31 ｜ 12/03 收盘（=北京 12/04 05:00）<br><span class='mut'>成交 <b>9,583 万股</b>（约日均 4.4 倍）、成交额 $68.46 亿 ｜ 年初至今 <b>-53.3%</b> ｜ 持仓 85.13 万枚 BTC，均价 $75,446<br><span class='hl'>现价已低于它的持仓成本线</span>：mNAV 深度折价，MSCI 被动卖压已消化完，接下来压它的是 BTC 方向本身</span>",
+  iv:{pct:88,pctTxt:"IV 分位 ≈88%（高位）",peak:"财报与宏观事件前典型抬升",note:"全场唯一被<b>两个独立杠杆</b>同时夹住的标的：BTC 方向 × mNAV 折溢价。IV 已在高分位，此时买期权是在付最贵的钱",amp:"—"},
+  ev:["nfp","claims","btc-opt","fomc","cpi","approp","deribit-q"],
+  key:"<b>mNAV</b>：官网口径一度 0.98–1.08x 摆动，<span class='hl'>先确认用的是哪个口径</span>——债务按面值计价的问题会让两个口径差出 10 个点<br><b>下方</b>：$82.76（日内低）→ $78.69（盘口买价区间）→ 52 周低 $70.37<br><b>上方</b>：$86.36 → $89.68（盘口卖价区间）<br><b>已消化</b>：MSCI 剔除 12/01 生效，被动卖压约 1,300 万股、不足一日成交量，<b>成交量萎缩到日均 61% 就是消化完的证据</b>"},
+
+ {cid:"C_NXD",id:"NXD",n:"纳指 / 费半",c:"IXIC · SOX",ty:"指数",lv:5,
+  px:"纳指 <b>24,773</b> <span class='chg' style='color:var(--v4)'>+0.34%</span> ｜ 费半 <b>10,002.29</b> <span class='chg' style='color:var(--v5)'>+3.90%</span>（收复万点）｜ 12/03 收盘（=北京 12/04 05:00）<br><span class='mut'>标普 7,406（+0.06%）｜道指 51,156.87（-0.2%，终结七连涨）<br>盘面结构：AMD +7.14%、美光 +5.78%、迈威尔 +4.89%、英特尔 +4.23%，<b>存储与光通信全线走强</b>；加密概念股逆势重挫（MSTR -15.49%、COIN -9.92%、CRCL -9.49%）</span>",
+  iv:{pct:64,pctTxt:"波动率分位 ≈64%",peak:"VIX 已从高位回落到 19.26",note:"12/02 那条梯子就是全部信息：<b>越靠近 AI 资本开支跌得越狠，越远越先止跌翻正</b>。这不是「科技换价值」，是两拨人在两个池子里各干各的",amp:"—"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo","orcl","adbe","deribit-q"],
+  key:"<b>纳指</b>：24,551（12/02 低）→ 24,782 → <span class='u'>24,800（12/01 高，一次都没摸回）</span><br><b>费半</b>：9,498（低）→ 9,786（高），单日 -2.59% 说明传染效率极高<br><b>道指</b>：开盘价即全天最低、收盘离最高只差 0.33% —— <b>与纳指形状完全相反，这是本周最重要的盘面结构</b>"},
+
+ {cid:"C_NVDA",id:"NVDA",n:"英伟达",c:"NVDA",ty:"美股",lv:5,
+  px:"<b>$150.57</b> <span class='chg' style='color:var(--v5)'>-0.76%</span> ｜ 盘中 $146.10–$152.33（一度 -3.7%）｜ 12/03 收盘（=北京 12/04 05:00）<br><span class='mut'>成交 2.655 亿股 / $397 亿，<b>全市场成交额第一</b> ｜ 总市值 $3.63 万亿 ｜ 61 家机构目标均价 $239.63（最低 $130）<br>黄仁勋参议院听证 3 小时答 200 余问，最坏情形未兑现；<b>但费半 +3.9% 的当天它逆势收跌，跑输板块近 5 个点</b></span>",
+  iv:{pct:83,pctTxt:"IV 分位 ≈83%（高位）",peak:"平值 IV：12/02 84.7% → 12/04 82.9% → 12/09 78.0% → 12/18 69.0%（11/27 口径）",note:"<b>期限结构是倒挂的</b>：近月 84.7% 高于 12/18 的 69.0%，说明市场把不确定性集中在<b>本月这两周</b>，而不是长期。近月 162% 的 call IV（$147 行权）说明上方仍有大量博弈资金。<span class='hl'>IV 口径为 11/27，本轮未取到新快照，务必自行核价</span>",amp:"±$13.38（旧快照，听证窗口）"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo","orcl","adbe"],
+  key:"<b>下方</b>：$147（期权行权密集区，call/put 均有大量持仓）→ 前低区域<br><b>上方</b>：$156.67（12/01 收）→ $160<br><b>四条线同时压着</b>：① 司法部就走私调查<b>传讯作证</b>（法律程序，表态结束不了）② 众议院情报委员会 12/09 保密听证 ③ 参议院查营收披露方式、商务部长问询 12/17 ④ 腾讯/阿里/字节把 2027 预算往国产替代挪<br><b>判定</b>：板块在涨而它跑输费半 2 个点，<span class='hl'>真正的变量已从听证转为刑事调查程序</span>"},
+
+ {cid:"C_AVGO",id:"AVGO",n:"博通",c:"AVGO",ty:"美股",lv:5,
+  px:"<b>$344.08</b> <span class='chg' style='color:var(--v4)'>+1.09%</span> ｜ 12/03 收盘（=北京 12/04 05:00）<br><span class='mut'>Yahoo 口径 $343.51（+0.93%）｜ 市值约 $1.64 万亿<br>12/09 盘后财报（=北京 12/10 05:20 前后）：营收预期 ≈$349 亿、EPS ≈$3.83</span>",
+  iv:{pct:91,pctTxt:"IV 分位 ≈91%（很高）",peak:"财报前典型抬升至历史高位",note:"<b>隐含振幅 ±14.2%，是它自己十年实际均值 ±7.4% 的 1.9 倍</b>。但过去 17 次财报有 <span class='hl'>10 次实际波动超过期权定价</span>——<b>这个贵是有理由的</b>，不能简单当「IV 高就卖波动」处理",amp:"<b>±14.2%</b>（另一口径 ±12.4%，取价日与跨式合约不同）｜实际均值 ±7.4%（1.9×）"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo","adbe"],
+  key:"<b>预期已打满</b>：营收 ≈$349 亿、EPS ≈$3.83，Oppenheimer $351.2 亿；目标价 美银 $460 / 大摩 $505 / Bernstein $575<br><b>考题</b>：迈威尔 +52% 增长照样盘后 -5%，赛富时三项全赢照样 -10.68% —— <span class='hl'>博通面对的是同一道题，而它的预期更高</span><br><b>下方</b>：$340 附近（12/02 收）→ 需自行核前低<br><b>上方</b>：$341.86"},
+
+ {cid:"C_MRVL",id:"MRVL",n:"迈威尔",c:"MRVL",ty:"美股",lv:4,
+  px:"<b>$153.67</b>（12/01 收，+6.03%）→ 12/02 盘后 $145.75（-5.15%）｜ <span class='dn'>12/03 涨 +4.89%，但收盘价未取到可靠报价</span><br><span class='mut'>⚠️ 本轮仍缺 12/03 绝对收盘价，上方为 12/01 数据，<b>勿当现价用</b>；方向是涨的，量级需自行核<br>财报已落地：营收 $31.55 亿（+52%）、Q4 指引 $39 亿超预期，盘后仍跌 —— 市场只定价 1,150 亿美元收购 Lumentum 的摊薄担忧</span>",
+  iv:{pct:79,pctTxt:"IV 分位 ≈79%",peak:"财报后波动率通常不立刻回落",note:"财报已落地但<b>分歧没消化完</b>：营收 $31.55 亿（+52%）、Q4 指引 $39 亿超预期，市场只定价 <b>1,150 亿美元收购 Lumentum</b> 的整合与摊薄担忧",amp:"财报已过，转入常态 IV"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo"],
+  key:"<b>核心矛盾</b>：数字赢了、股价输了 —— 这本身就是本月 AI 链的定价规则<br><b>下方</b>：$145.75（盘后价）为新的心理位<br><b>上方</b>：$153.67（12/01 收）<br><b>看点</b>：收购若推进，摊薄与整合会持续压制；若生变，则是反向催化"},
+
+ {cid:"C_MU",id:"MU",n:"美光",c:"MU",ty:"美股",lv:4,
+  px:"<b>$772.40</b> <span class='chg' style='color:var(--v4)'>+7.35%</span> ｜ 12/03 收盘（=北京 12/04 05:00）<br><span class='mut'>市值约 $8,638 亿 ｜ 成交 3,434 万股 ｜ 另一家口径涨幅 +5.78%（取价时点不同）<br>存储链条是本轮费半反攻的主引擎：闪迪 +12%、SK 海力士 +6.9%、美光 +5.8%、英特尔 +4.2%</span>",
+  iv:{pct:74,pctTxt:"IV 分位 ≈74%（旧快照，未更新）",peak:"—",note:"<span class='hl'>本轮未取到当期期权报价，IV 为 11/24–11/29 快照，可能已明显偏离</span>。驱动逻辑清晰：HBM 需求 × 存储价格 × 英伟达叙事，三条都是高波动源",amp:"未取到可靠报价"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo"],
+  key:"<b>下方</b>：$719.51 → 需自行核前低<br><b>上方</b>：$731.58（12/01 收）<br><b>双重敏感</b>：既是 AI 资本开支的高 beta 代理，存储价格本身又有通胀属性，<b>CPI 对它双向作用</b>"},
+
+ {cid:"C_ORCL",id:"ORCL",n:"甲骨文",c:"ORCL",ty:"美股",lv:4,
+  px:"<b>$109.23</b>（12/02 收）｜ <span class='dn'>12/03 加密概念股重挫中同步承压，收盘价未取到可靠报价</span><br><span class='mut'>⚠️ 12/03 绝对收盘价缺失，只用方向不用点位<br>12/14 盘后财报：RPO 与云基础设施资本开支是全场最被追问的两项，也是英伟达／博通订单的外部验证</span>",
+  iv:{pct:38,pctTxt:"IV 分位 ≈38%（偏低）｜ <b>全场最便宜的保护</b>",peak:"隐含振幅低于自身历史实际均值",note:"<b>唯一一只「期权定价比它自己历史实际还便宜」的标的</b>：隐含 ±9.6% vs 近 12 次实际均值 ±11.5%，倍数 <b>0.8×</b>。<span class='hl'>要保护这个仓位，这是本月性价比最高的时点</span>",amp:"<b>±9.6%</b> ｜ 历史实际 ±11.5%（0.8×）"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","orcl","adbe"],
+  key:"<b>看点在 RPO 与现金消耗</b>：AI 云订单的确认节奏 vs 资本开支的现金流出速度<br><b>规则已被钉死</b>：赛富时用一次 -10.68% 证明了「指引比业绩重要」<br><b>下方</b>：$109.23 → 需自行核<br><b>上方</b>：需自行核前高"},
+
+ {cid:"C_CRM",id:"CRM",n:"赛富时",c:"CRM",ty:"美股",lv:4,
+  px:"<b>$171.83</b> <span class='chg' style='color:var(--v5)'>-10.68%</span>（12/03 盘后，一度 -14%）｜ 12/02 收 $192.37<br><span class='mut'>财报三项全赢：营收 $116.3 亿、EPS $4.14（超 20%）、全年指引上调；<b>唯一被杀的是 Q4 cRPO 增速从 15% 降到 9–10%</b><br>12/03 正股收盘价未取到可靠报价，上方为盘后口径</span>",
+  iv:{pct:85,pctTxt:"IV 分位 ≈85%（盘后跳升）",peak:"财报后隐含波动重定价",note:"<b>本月最重要的一课</b>：三个数字全赢、指引还上调，<span class='hl'>市场只给最后一项定了价</span>——Q4 cRPO 增速要从 15% 降到约 9–10%。<b>收盘价 $192.37 里不含这条消息</b>（财报美东 16:02 发），把「昨晚跌 14%」和收盘价混用是错的",amp:"盘后实际 -10.68%，已超多数期权定价"},
+  ev:["nfp","claims","fomc","cpi","approp","orcl","adbe"],
+  key:"<b>关键位</b>：$171.83（盘后低）为新的定价中枢，$192.37 变成<b>上方压力</b>而非支撑<br><b>传导</b>：它把「前瞻订单 &gt; 当期业绩」这条规则钉死，<span class='hl'>ADBE 与 ORCL 会被同一把尺子量</span><br><b>失效条件</b>：若市场在两周内把 $192 收复，说明这次只是流动性冲击而非估值重定价"},
+
+ {cid:"C_COST",id:"COST",n:"好市多",c:"COST",ty:"美股",lv:2,
+  px:"<b>与 AI 线解耦的防御票</b> ｜ 12/02–12/03 收盘价本轮未取到可靠报价<br><span class='mut'>⚠️ 不用旧数或估算填。它在本页的角色是「AI 链被宏观绑架时的对照组」：12/10 CPI 是它本月唯一实质驱动（通胀 ⇒ 实际消费力）</span>",
+  iv:{pct:22,pctTxt:"IV 分位 ≈22%（偏低，旧快照）",peak:"—",note:"<b>全表仅有的两只与 AI 线解耦的票之一</b>。当所有 AI 标的被听证、调查、CPI 同时绑架时，它是少数还能靠<b>真实需求</b>定价的地方——这是它的价值，不是它的弹性",amp:"未取到可靠报价"},
+  ev:["nfp","claims","fomc","cpi","approp"],
+  key:"<b>驱动</b>：通胀 ⇒ 实际消费力，与利率预期的关系是间接的<br><b>用途</b>：不是进攻仓位，是<b>观察窗</b>——COST 走强而纳指走弱，说明资金真在往消费/价值挪，而不是单纯避险"},
+
+ {cid:"C_NKE",id:"NKE",n:"耐克",c:"NKE",ty:"美股",lv:2,
+  px:"<b>消费口径对照票</b> ｜ 12/02–12/03 收盘价本轮未取到可靠报价<br><span class='mut'>⚠️ 不用旧数填。本月唯一驱动是 12/10 CPI 与真实需求，与 AI 资本开支、加密叙事均无关联</span>",
+  iv:{pct:30,pctTxt:"IV 分位 ≈30%（旧快照）",peak:"—",note:"与 COST 同属「非 AI 线」观察组，对宏观的响应路径是<b>真实需求与美元</b>，不是贴现率",amp:"未取到可靠报价"},
+  ev:["nfp","claims","fomc","cpi","approp"],
+  key:"<b>驱动</b>：消费口径 + 美元折算（海外收入占比高）<br><b>用途</b>：与 COST 一起构成「资金是否真的离开 AI」的对照组"},
+
+ {cid:"C_DELL",id:"DELL",n:"戴尔",c:"DELL",ty:"美股",lv:4,
+  px:"<b>AI 硬件订单链</b> ｜ 12/02–12/03 收盘价本轮未取到可靠报价<br><span class='mut'>⚠️ 不用旧数填。方向参考：12/03 费半 +3.9%、存储与光通信全线走强，硬件链是当日受益方</span>",
+  iv:{pct:77,pctTxt:"IV 分位 ≈77%",peak:"12/02 成交 6.45 万张期权，put 占 39.21%",note:"<b>它是出口限制真正的落点</b>——暂停发货压在组装厂，不在芯片厂。所以听证与调查对它的传导是<b>业务级</b>的，不只是情绪级",amp:"未取到隐含振幅"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo"],
+  key:"<b>下方</b>：$354.50（盘后）→ $340.87（日内低，也是开盘区）<br><b>上方</b>：$362.17（日内高）→ 需自行核前高<br><b>结构</b>：日内振幅 6% 说明<b>单日就能走完别人一周的波幅</b>，仓位要按这个尺度给"},
+
+ {cid:"C_SMCI",id:"SMCI",n:"超微电脑",c:"SMCI",ty:"美股",lv:4,
+  px:"<b>AI 服务器链 · 高波动</b> ｜ 12/02–12/03 收盘价本轮未取到可靠报价<br><span class='mut'>⚠️ 不用旧数填。流动性弱于 DELL，同向但单日振幅更大；宏观日与财报日都要预留更宽的止损</span>",
+  iv:{pct:82,pctTxt:"IV 分位 ≈82%（旧快照）",peak:"—",note:"与 DELL 同一个传导链（出口限制落在组装环节），但<b>流动性更差、单日振幅更大</b>，同样的消息在它身上走得更远",amp:"未取到可靠报价"},
+  ev:["nfp","claims","nvd-2nd","fomc","cpi","approp","avgo"],
+  key:"<b>风险特征</b>：高 beta + 低流动性 + 监管敞口，三样叠在一起<br><b>用途</b>：不做方向仓，只当<b>AI 硬件情绪的温度计</b>——它先跌而 DELL 不跌，是流动性在退潮的早期信号"},
+
+ {cid:"C_SATS",id:"SATS",n:"回声星 / 小市值融资敏感组",c:"SATS",ty:"美股",lv:3,
+  px:"<b>小市值 · 融资敏感组</b> ｜ 本轮未取到可靠报价<br><span class='mut'>⚠️ 不用旧数填。这类票本月风险来自「紧缩定价＋监管停摆」两头：FOMC 与政府拨款两条都挂在它身上，而它的融资窗口最窄</span>",
+  iv:{pct:80,pctTxt:"IV 分位 ≈80%（旧快照）",peak:"—",note:"放进表里的理由是<b>融资结构</b>而不是业务：小市值 + 高资本开支的标的，在利率上行与风险偏好回落时跌幅会被流动性放大，<b>与基本面好坏无关</b>",amp:"未取到可靠报价"},
+  ev:["fomc","cpi","approp"],
+  key:"<b>驱动</b>：贴现率 × 流动性，两条都往上时最脆<br><b>用途</b>：宏观压力的<b>放大器指标</b>，不是配置标的"},
+
+ {cid:"C_ETH",id:"ETH/SOL",n:"以太坊 / Solana",c:"ETH · SOL",ty:"加密",lv:4,
+  px:"ETH <b>$1,614.06</b> <span class='chg' style='color:var(--v5)'>-2.02%</span> ｜ SOL <b>$69.74</b> <span class='chg' style='color:var(--v5)'>-2.16%</span>（24h $62.61–$71.40）｜ 12/04 早（北京）<br><span class='mut'>SOL 近 30 日 <b>-27.8%</b>、年初至今 -46%；ETH 明显比 BTC 抗跌（-2% vs -10%），<span class='hl'>这次杀的是 BTC 的叙事，不是山寨的杠杆</span><br>加密总市值跌破 $2 万亿，24h 蒸发约 9.4%</span>",
+  iv:{pct:63,pctTxt:"IV 分位 ≈63%（<span style='color:var(--yel)'>估算值</span>，无独立报价）",peak:"—",note:"<span class='hl'>ETH 与 SOL 没有取到独立的期权报价，这两个 IV 是按 BTC 加历史 beta 差推出来的估算，不能当行情用</span>。SOL 的 beta 高于 ETH，同样的 BTC 波动在它身上走得更远",amp:"估算，非报价"},
+  ev:["nfp","claims","btc-opt","fomc","cpi","approp","deribit-q"],
+  key:"ETH：<b>$1,698</b>（今日高）为上方第一压力 → $1,726；下方 $1,637 → 需自行核前低<br>SOL：<b>$73.76</b>（今日高）→ 下方 $70.39，$70 整数关是多空分界<br><b>用法</b>：不独立判断方向，<b>用 ETH/BTC 与 SOL/BTC 比值</b>判断风险偏好在不在——比值走弱＝资金只认 BTC，山寨季没来"},
+
+ {cid:"C_ZRO",id:"ZRO",n:"LayerZero",c:"ZRO",ty:"加密",lv:4,
+  px:"<b>$0.92</b> <span class='chg' style='color:var(--v5)'>-13.6%～-14.6%</span> ｜ 24h $0.9125–$1.09 ｜ 12/03 20:13 北京<br><span class='mut'>市值 $3.68 亿 ｜ 流通 4 亿枚 ｜ 7 日 -16.5%，<b>跑输大盘（-5.5%）与同类智能合约平台（-8%）</b><br>12/20 解锁 2,328 万枚 ≈ <b>$2,196 万</b>（占总供应 2.3%）—— 按现价算，美元额比一周前估算高约 50%，而承接力更差</span>",
+  iv:{pct:70,pctTxt:"IV 分位 ≈70%（估算）",peak:"解锁前 IV 通常阶梯抬升",note:"<b>12 月少数量级真值得管的解锁</b>：多数山寨解锁占流通 0.3%–3% 能被日成交吸收，ZRO 是 3.2% 且绝对额最大之一。<span class='hl'>口径校准</span>：此前 $2,822 万按偏小的流通量算出，CoinGlass 自己标注不追踪 13.3%，现按 4 亿枚重算",amp:"解锁日前后是主要波动窗口"},
+  ev:["zro"],
+  key:"<b>时间</b>：距 12/20 还有两周多的预期消化期，<b>砸盘通常发生在解锁前而不是当天</b><br><b>下方</b>：需自行核前低；<b>上方</b>：$1.147 为当前中枢<br><b>判断</b>：3.2% 属「需要单独处理」档，但不是灾难级 —— 关键看日均成交能不能吞下"},
+
+ {cid:"C_CRYP",id:"CRYP",n:"加密总市值 / 山寨板块",c:"TOTAL3",ty:"加密",lv:4,
+  px:"总市值 <b>$1.92 万亿</b> <span class='chg' style='color:var(--v5)'>-9.41%</span>（24h）｜ BTC 占比 <b>55.5%</b> ｜ 12/04 早（北京）<br><span class='mut'>量子恐慌当日逆势上涨的极少：STRK <span class='up'>+39.3%</span>（抗量子 L1 叙事）、ZEC <span class='up'>+22.3%</span>、ALGO +18.6%；RITUAL -29.2%、ASTER -14.3%<br><b>资金没离场，是换了叙事</b>：从「数字黄金」搬到「抗量子」—— 这条线值得单独盯</span>",
+  iv:{pct:68,pctTxt:"板块波动分位 ≈68%",peak:"12 月解锁潮 + 圣诞季度到期",note:"这张卡是<b>所有山寨解锁的汇总口径</b>——单看任何一只山寨都会漏掉同期供给。<b>12 月是解锁密集月，1 月还有 ONDO 的 39.8% 巨鲸</b>，供给压力是连续的两个月，不是一次性事件",amp:"—"},
+  ev:["zro","xpl","mon","deribit-q"],
+  key:"<b>12 月供给清单</b>：ZRO 4 亿枚（3.2%，$1,457 万）为最大已确认项；XPL 4.8%、MON 4.2%、EIGEN 3.6% 比例更大但<b>日期与绝对额未获可靠披露</b>，仅记录不排序<br><b>1 月</b>：<span class='u'>ONDO 19.4 亿枚 ≈ $5.68 亿、占流通 39.8%</span>，是 12 月最大单项的约 39 倍<br><b>读法</b>：ETH/BTC 与 SOL/BTC 比值同步走弱 ＝ 供给压力在生效，资金只认 BTC"},
+
+ 
+ {cid:"C_ENA",id:"ENA",n:"Ethena",c:"ENA",ty:"加密",lv:3,
+  px:"<b>$0.101</b> <span class='chg' style='color:var(--v5)'>-5.27%</span> ｜ 12/03 收 ｜ 近 30 日 <b>-41%</b><br><span class='mut'>成交额 $5.67 亿（约 1.94 倍于 30 日中位）｜ 市值约 $13.6 亿 ｜ 合约持仓 $2.65 亿（-2.8%）<br>资金费率 0.0024%（低于 0.01% 基准）＝ <b>杠杆多头没有拥挤</b>，这轮下跌主要是现货砸的，爆仓连锁风险小于 11 月末</span>",
+  iv:{pct:58,pctTxt:"IV 分位 ≈58%（估算）",peak:"—",note:"自身 12 月无大额解锁，<b>风险来自别人的解锁</b>：ONDO 的 39.8% 一旦砸下来，叙事型代币会被整体重估。CPI 对它的传导走的是「美元流动性 → 稳定币溢价」这条线",amp:"估算"},
+  ev:["cpi","approp"],
+  key:"<b>下方</b>：$0.10 整数关是关键，跌破后缺乏结构支撑<br><b>上方</b>：需自行核前高<br><b>联动</b>：ONDO 解锁前后是它的主要风险窗口"},
+
+ {cid:"C_USDE",id:"USDE",n:"稳定币组（USD1 / USDe）",c:"USD1 · USDE",ty:"加密",lv:4,
+  px:"USD1 <b>$0.9989</b>（12/02 口径）｜ USDe 本轮未取到可靠报价<br><span class='mut'>USD1 曾在 11/28 一度砸到 <b>$0.9605</b>，随后收回 $0.995 上方 —— 「脱锚」叙事当场证伪，但暴露了深度问题<br><b>真正看点</b>：12/10 加息落地后短端利率再上一台阶，稳定币发行方的抵押收益与供给成本会同步变化，这是它本月唯一的实质驱动</span>",
+  iv:{pct:0,pctTxt:"<span class='na'>稳定币不适用 IV</span>",peak:"—",note:"<b>「USD1 脱锚」这条叙事已被证伪</b>——但过程暴露了真实风险：抵押仓被动减仓能在<b>一小时内</b>把它打到 $0.94。真正的观察项不是价格，是<b>储备证明的频率与池内剩余债务</b>",amp:"不适用"},
+  ev:["cpi","approp"],
+  key:"<b>三个观察项</b>：① 池内资金能否正常取出 ② 剩余 743 万美元债何时还清 ③ 是否再启用 WLFI 抵押借币（已声明不会）<br><b>判定</b>：只要储备证明持续按月出、抵押债清零，脱锚风险就回到低位；<span class='hl'>任何一项中断，立刻按最坏情形处理</span>"},
+
+ {cid:"C_WLFI",id:"WLFI",n:"World Liberty Financial",c:"WLFI",ty:"加密",lv:5,
+  px:"<b>$0.0112</b> <span class='chg' style='color:var(--v5)'>-13.03%</span> ｜ <b>创历史新低</b> ｜ 12/04 00:48 北京<br><span class='mut'>市值 $2.99 亿 ｜ 24h 成交 $7,442 万 ｜ <b>一周 -72.3%</b>（11/27 为 $0.0406）、一月 -77.1%、一年 -92.7%<br>还债救币没救回信心：清算线已压到 $0.00631 附近，<span class='hl'>下方几乎没有链上防线</span>；孙宇晨公开呼吁交易所下架 WLFI 与 USD1（指控未提供证据，项目方否认出售 WLFI）</span>",
+  iv:{pct:0,pctTxt:"<span class='na'>不适用 — 无正规期权市场，无法对冲</span>",peak:"—",note:"<b>这不是缺数据，这本身就是结论</b>：币安禁止 WLFIUSDT 开新仓，<span class='hl'>持有即裸奔，连付钱买保护的选项都没有</span>。12/01 深夜还清全部抵押债、取回 49.9 亿枚，币价从 $0.0122 拉到 $0.0169；<b>但那波反弹已全部吐回，$0.015 公募价没站住</b>",amp:"不适用"},
+  ev:[],
+  key:"<b>上方</b>：$0.015（公募价，已证明站不住）→ $0.0169（12/01 反弹高）<br><b>下方</b>：$0.0130（今日低）→ <b>$0.0124 历史低点</b>，跌破即无历史支撑<br><b>已落地</b>：抵押债清零（代价是亏本抛售约 2,000 万美元 ETH）、声明不再抵押借币<br><b>仍待观察</b>：池内 743 万美元剩余债务的清偿节奏<br><b>结论</b>：无任何未来事件驱动，<b>纯流动性残局</b>——剩下的只有筹码和情绪"},
+];
+
+/* ============================================================
+   渲染层
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const LVC={5:"var(--v5)",4:"var(--v4)",3:"var(--v3)",2:"var(--v2)"};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+/* 允许的数据层内标记：b / span.class / em / u / br —— 只放行这几类 */
+function fm(s){
+  return String(s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/&lt;(\/?)(b|em|u|span|br)(\s+class='[a-z0-9 _-]+')?\s*(\/?)\s*&gt;/g,
+      (m,c,tag,cls,sc)=>"<"+c+(tag==="br"?"br":tag)+(cls||"")+(sc||"")+">");
+}
+const evById=id=>EV.find(e=>e.id===id);
+const tgById=id=>T.find(t=>t.id===id);
+const cls=lv=>"L"+Math.max(2,Math.min(5,lv));
+
+/* ---- 生成时间：读本地时钟，UTC+8，不手工写 ---- */
+(function(){
+  const d=new Date();
+  const u=new Date(d.getTime()+(d.getTimezoneOffset()*60000)+8*3600000);
+  const p=n=>String(n).padStart(2,"0");
+  $("#genTime").textContent=
+    `${u.getFullYear()}-${p(u.getMonth()+1)}-${p(u.getDate())} ${p(u.getHours())}:${p(u.getMinutes())} (UTC+8)`;
+})();
+
+/* ---- 一周回顾 ---- */
+$("#rv").innerHTML=REVIEW.map(r=>`
+  <div class="rvi ${cls(r.lv)}">
+    <div class="rvh"><span class="rvd">${r.d}</span><span class="rvt">${r.t}</span></div>
+    <div class="rvb">${fm(r.b)}</div>
+  </div>`).join("");
+
+/* ---- 日历 ---- */
+(function(){
+  const byDay={};
+  EV.forEach(e=>{
+    if(!e.sort.startsWith("2026")) return;  /* 非 12 月事件：不进日历 */
+    const day=e.sort.slice(5,10);
+    (byDay[day]=byDay[day]||[]).push(e);
+  });
+  const WD=["周日","周一","周二","周三","周四","周五","周六"];
+  const days=Object.keys(byDay).sort();
+$("#cal").innerHTML=days.map(day=>{
+    const list=byDay[day].sort((a,b)=>a.sort.localeCompare(b.sort));
+    const mx=Math.max(...list.map(e=>e.lv));
+    const dd=new Date(day+"T12:00:00+08:00");
+    return `<div class="day ${mx>=4?"hot":""}">
+      <div class="dh">
+        <span class="dd">${day.replace("-","/")}</span>
+        <span class="dw">${WD[dd.getDay()]||""}</span>
+        <span class="dn2">${list.length} 条事件</span>
+      </div>
+      ${list.map(e=>`
+        <div class="ev">
+          <div class="ett"><span class="tm">${e.tm}</span>
+            <span>${e.t}</span>
+            <span class="${cls(e.lv)}" style="font-size:10px;font-weight:700">V${e.lv}</span>
+          </div>
+          <div class="ets">${fm(e.s)}</div>
+          <div class="tags">${e.m.map(([tid,lv])=>{
+            const t=tgById(tid);
+            if(!t) return `<span class="tg none">${tid} V${lv}</span>`;
+            return `<span class="tg ${cls(lv)}" data-go="${t.id}" title="${t.n}｜该事件对此标的烈度 V${lv}">${t.id}<i>V${lv}</i></span>`;
+          }).join("")}</div>
+        </div>`).join("")}
+    </div>`;
+  }).join("");
+})();
+
+/* ---- 标的卡 ---- */
+(function(){
+  const ivColor=p=>p<=0?"#2a3547":p>=80?"var(--v5)":p>=55?"var(--v4)":"var(--grn)";
+  $("#grid").innerHTML=T.map(t=>{
+    const list=EV.filter(e=>e.m.some(m=>m[0]===t.id))
+                 .sort((a,b)=>a.sort.localeCompare(b.sort));
+    const amp=t.iv.amp&&t.iv.amp!=="—"&&!t.iv.amp.includes("未取到")&&!t.iv.amp.includes("估算")&&!t.iv.amp.includes("不适用");
+    return `<div class="tg2" data-id="${t.cid}" data-ty="${t.ty}" data-lv="${t.lv}"
+                 data-n="${list.length}" data-iv="${t.iv.pct}" data-amp="${amp?1:0}" data-name="${t.n}">
+      <div class="t2h">
+        <span class="t2n">${t.n}</span>
+        <span class="t2c">${t.c}</span>
+        <span class="vv" style="color:${LVC[t.lv]}">V${t.lv} · ${list.length} 事件</span>
+      </div>
+      <div class="px">${fm(t.px)}</div>
+      <div class="iv">
+        <div class="ivbar">
+          <div class="ivfill" style="width:${Math.max(t.iv.pct,2)}%;background:${ivColor(t.iv.pct)}"></div>
+          ${t.iv.peak!=="—"?`<div class="ivpk" style="left:${Math.min(t.iv.pct+6,98)}%" title="${t.iv.peak}"></div>`:""}
+        </div>
+        <div class="ivl">
+          <span>${fm(t.iv.pctTxt)}</span>
+          ${t.iv.peak!=="—"?`<span>峰值参考 <b>${t.iv.peak}</b></span>`:""}
+          ${t.iv.amp!=="—"?`<span>隐含振幅 <b>${fm(t.iv.amp)}</b></span>`:""}
+        </div>
+        <div class="ivl"><span style="color:var(--mut)">${fm(t.iv.note)}</span></div>
+      </div>
+      <div class="sec">未来事件 · 按北京时间正序</div>
+      ${list.length?list.map(e=>{
+        const m=e.m.find(x=>x[0]===t.id);
+        return `<div class="er">
+          <span class="erd">${e.tm.replace(/（.*?）/,"")}</span>
+          <span class="ert" style="color:${LVC[m[1]]}">${e.t} · V${m[1]}</span>
+          <span class="ers">${fm(m[2])}</span>
+        </div>`;
+      }).join(""):`<div class="miss">无未来事件驱动 —— 纯流动性残局</div>`}
+      <div class="lvp">${fm(t.key)}</div>
+    </div>`;
+  }).join("");
+  $("#cnt").textContent=`共 ${T.length} 个标的 · ${EV.length} 条未来事件 · ${EV.reduce((a,e)=>a+e.m.length,0)} 条挂载关系`;
+})();
+
+/* ---- 对照表 ---- */
+(function(){
+  const rows=T.map(t=>{
+    const list=EV.filter(e=>e.m.some(m=>m[0]===t.id)).sort((a,b)=>a.sort.localeCompare(b.sort));
+    const near=list[0];
+    return `<tr>
+      <td><b>${t.n}</b><br><span class="dim">${t.c}</span></td>
+      <td>${t.ty}</td>
+      <td style="color:${LVC[t.lv]};font-weight:700">V${t.lv}</td>
+      <td>${list.length}</td>
+      <td>${near?`<span class="dim">${near.tm}</span><br>${near.t}`:"<span class='dim'>—</span>"}</td>
+      <td>${list.length?list.map(e=>{const m=e.m.find(x=>x[0]===t.id);
+          return `<span class="tg ${cls(m[1])}" data-go="${t.id}" title="${e.t}｜${e.tm}">${e.tm.slice(0,5)} ${e.t}<i>V${m[1]}</i></span>`;
+        }).join(" "):"<span class='dim'>无</span>"}</td>
+    </tr>`;
+  });
+  $("#mtx").innerHTML=rows.join("");
+})();
+
+/* ---- 反查表 ---- */
+(function(){
+  const NAT=lv=>lv>=5?["全身级","只能降总仓，换票无效"]:lv>=4?["板块级","可换到不相关板块"]:lv>=3?["中等级","做个股动作或买保护"]:["单点级","才值得做个股操作"];
+  const rows=EV.slice().sort((a,b)=>a.sort.localeCompare(b.sort));
+  $("#rev").innerHTML=rows.map((e,i)=>{
+    const n=NAT(e.lv);
+    return `<tr>
+      <td class="dim">${i+1}</td>
+      <td style="white-space:nowrap;font-size:11.5px">${e.tm}</td>
+      <td><b>${e.t}</b><br><span class="dim" style="font-size:11px">${e.s.replace(/<[^>]+>/g,"").slice(0,58)}…</span></td>
+      <td style="color:${LVC[e.lv]};font-weight:700">V${e.lv}</td>
+      <td><b style="font-size:14px">${e.rad}</b></td>
+      <td style="font-size:11.5px"><b>${n[0]}</b><br><span class="dim">${n[1]}</span></td>
+      <td><div class="tags">${e.m.map(([tid,lv])=>{
+        const t=tgById(tid);
+        return t?`<span class="tg ${cls(lv)}" data-go="${t.id}" title="${t.n}｜${e.tm}">${tid}<i>V${lv}</i></span>`
+                :`<span class="tg none">${tid} V${lv}</span>`;
+      }).join("")}</div></td>
+    </tr>`;
+  }).join("");
+})();
+
+/* ---- 排序 + 板块高亮 ---- */
+let curF="all";
+function applySort(){
+  const v=$("#sort").value;
+  const cards=$("#grid").querySelectorAll(".tg2");
+  const arr=Array.from(cards).map(c=>{
+    const d=c.dataset;
+    let k;
+    if(v==="lv") k=[-d.lv,-d.n];
+    else if(v==="n") k=[-d.n,-d.lv];
+    else if(v==="iv") k=[-d.iv,-d.lv];
+    else if(v==="amp") k=[-d.amp,-d.lv];
+    else k=[d.name];
+    return {c,k};
+  }).sort((a,b)=>{
+    const x=a.k,y=b.k;
+    for(let i=0;i<x.length;i++){
+      if(typeof x[i]==="string"){const r=x[i].localeCompare(y[i]);if(r)return r;}
+      else if(x[i]!==y[i]) return x[i]-y[i];
+    }
+    return 0;
+  });
+  const g=$("#grid");
+  arr.forEach(o=>g.appendChild(o.c));
+  $("#sp").textContent=`当前：${T.length} 张卡全量显示 · ${v==="lv"?"按标的烈度":v==="n"?"按事件数量":v==="iv"?"按 IV 高低":v==="amp"?"按隐含振幅":"按名称"}`;
+}
+$("#sort").addEventListener("change",applySort);
+document.querySelectorAll("[data-f]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("[data-f]").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    curF=b.dataset.f;
+    document.querySelectorAll("#grid .tg2").forEach(c=>{
+      c.classList.toggle("dimmed",curF!=="all"&&c.dataset.ty!==curF);
+    });
+    $("#sp").textContent=curF==="all"
+      ?`当前：${T.length} 张卡全量显示 · 高亮已清除`
+      :`当前：${$("#grid").querySelectorAll(`.tg2[data-ty="${curF}"]`).length} 张${curF}卡已高亮，其余淡化（未隐藏）`;
+  });
+});
+applySort();
+
+/* ---- 标签跳转（事件委托，覆盖日历 + 对照表 + 反查表）----
+   注意：监听必须在 DOMContentLoaded 里注册。本 script 置于 body 末尾，
+   此刻 document 仍处于 loading，若在顶层直接 addEventListener，
+   该监听会排在“先注册”的其他监听之后 —— 一旦前面任何一个监听里
+   发生 scrollIntoView 触发的同步 reflow / 异常，本次点击的委托就会失效。
+   放进 DOMContentLoaded 可保证它在所有顶层监听之后注册、且 DOM 已就绪。 */
+/* 卡片 DOM id 与事件挂载 id 的映射（ETH/SOL 等含特殊字符，不能直接进选择器） */
+const CARD_ID={};
+T.forEach(t=>{CARD_ID[t.id]=t.cid;});
+function go(id){
+  /* 若在别的视图，先确保卡片可见 */
+  const c=document.querySelector(`.tg2[data-id="${CARD_ID[id]}"]`)||document.querySelector(`.tg2[data-id="${id}"]`);
+  if(!c) return;
+  if(curF!=="all"&&c.dataset.ty!==curF){
+    document.querySelector('[data-f="all"]').click();
+  }
+  c.scrollIntoView({behavior:"smooth",block:"center"});
+  document.querySelectorAll(".tg2.flash").forEach(x=>x.classList.remove("flash"));
+  void c.offsetWidth;
+  c.classList.add("flash");
+  setTimeout(()=>c.classList.remove("flash"),1600);
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  document.addEventListener("click",ev=>{
+    const el=ev.target.closest?ev.target.closest("[data-go]"):null;
+    if(el) go(el.dataset.go);
+  });
+});
+</script>
+</body>
+</html>
